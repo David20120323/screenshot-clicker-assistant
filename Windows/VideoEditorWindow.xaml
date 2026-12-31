@@ -1,0 +1,148 @@
+<Window x:Class="ScreenshotClicker.Windows.VideoEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="剪辑视频"
+        Width="1080"
+        Height="720"
+        MinWidth="920"
+        MinHeight="640"
+        WindowStartupLocation="CenterOwner"
+        Background="#FFFFFF"
+        Closing="Window_Closing"
+        Closed="Window_Closed">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 上半部分：左侧白底预览区 + 右侧说明 -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="290" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 预览区：整体白色，不再有黑色边框；视频按自身比例摆放 -->
+            <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#EEF2F6" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                <Grid Margin="14">
+                    <MediaElement x:Name="Preview"
+                                  LoadedBehavior="Manual"
+                                  UnloadedBehavior="Manual"
+                                  ScrubbingEnabled="True"
+                                  Stretch="Uniform"
+                                  Volume="0"
+                                  HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Stretch"
+                                  MediaOpened="Preview_MediaOpened"
+                                  MediaFailed="Preview_MediaFailed" />
+                    <Canvas x:Name="OverlayCanvas"
+                            Background="Transparent"
+                            ClipToBounds="True"
+                            SizeChanged="OverlayCanvas_SizeChanged"
+                            MouseLeftButtonDown="Overlay_MouseDown"
+                            MouseMove="Overlay_MouseMove"
+                            MouseLeftButtonUp="Overlay_MouseUp"
+                            MouseLeave="Overlay_MouseLeave" />
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <GroupBox Header="播放" Padding="10">
+                        <StackPanel>
+                            <TextBlock x:Name="PlayTimeText" Text="00:00.0 / 00:00.0" Foreground="#475467" Margin="0,0,0,8" />
+                            <Button x:Name="PlayPauseButton" Content="▶ 播放" Height="34" Click="PlayPause_Click" />
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="裁剪视频画面" Padding="10" Margin="0,10,0,0">
+                        <StackPanel>
+                            <TextBlock Text="拖动画面四边或四角的小方块向内裁剪；拖动框内空白处可整体移动保留区域。"
+                                       TextWrapping="Wrap" Foreground="#475467" Margin="0,0,0,8" />
+                            <TextBlock x:Name="CropInfoText" TextWrapping="Wrap" Foreground="#166534" />
+                            <Button Content="重置裁剪（整幅画面）" Height="30" Margin="0,10,0,0" Click="ResetCrop_Click" />
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- 底部：剪映式整条时间轴（可放大 / 缩小） -->
+        <Border Grid.Row="1" Margin="0,12,0,0" Background="#FFFFFF" BorderBrush="#E4E7EC" BorderThickness="1" CornerRadius="8" Padding="12,10">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="裁剪视频长度" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="  起点 " Foreground="#475467" VerticalAlignment="Center" />
+                        <TextBlock x:Name="StartTimeText" Text="00:00.0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="  终点 " Foreground="#475467" VerticalAlignment="Center" />
+                        <TextBlock x:Name="EndTimeText" Text="00:00.0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock x:Name="KeepDurationText" Margin="12,0,0,0" Foreground="#166534" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="缩小" Foreground="#475467" VerticalAlignment="Center" />
+                        <Slider x:Name="ZoomSlider" Width="96" Minimum="0" Maximum="100" Value="0" Margin="6,0"
+                                VerticalAlignment="Center" ValueChanged="ZoomSlider_ValueChanged" />
+                        <TextBlock Text="放大" Foreground="#475467" VerticalAlignment="Center" />
+                        <TextBlock x:Name="ZoomLabel" Text="×1" Width="50" Margin="8,0,4,0" Foreground="#475467" VerticalAlignment="Center" />
+                        <RepeatButton x:Name="PanLeftButton" Content="⏪" Width="34" Height="28" Margin="4,0,0,0"
+                                Delay="350" Interval="80"
+                                ToolTip="点击向左移动；按住不放会连续快速向左移动" Click="PanLeft_Click" />
+                        <RepeatButton x:Name="PanRightButton" Content="⏩" Width="34" Height="28" Margin="4,0,0,0"
+                                Delay="350" Interval="80"
+                                ToolTip="点击向右移动；按住不放会连续快速向右移动" Click="PanRight_Click" />
+                        <Button x:Name="LocatePlayheadButton" Content="定位" Width="46" Height="28" Margin="4,0,0,0"
+                                ToolTip="把时间轴定位回当前画面（播放头）的位置" Click="LocatePlayhead_Click" />
+                        <Button x:Name="SplitButton" Content="✂分割" Width="58" Height="28" Margin="4,0,0,0"
+                                ToolTip="在播放头位置把当前片段分成两段；再点一次可合并" Click="Split_Click" />
+                        <Button x:Name="DeleteSegmentButton" Content="🗑删除" Width="58" Height="28" Margin="4,0,0,0"
+                                Visibility="Collapsed" Foreground="#B42318"
+                                ToolTip="删除当前选中的这一段（会先弹出确认框）；删除后该段不再保留" Click="DeleteSegment_Click" />
+                    </StackPanel>
+                </Grid>
+
+                <Canvas x:Name="RulerCanvas" Height="22" Margin="0,8,0,0" ClipToBounds="True" />
+
+                <Canvas x:Name="TimelineCanvas"
+                        Height="64"
+                        ClipToBounds="True"
+                        Background="Transparent"
+                        SizeChanged="TimelineCanvas_SizeChanged"
+                        MouseLeftButtonDown="Timeline_MouseDown"
+                        MouseMove="Timeline_MouseMove"
+                        MouseLeftButtonUp="Timeline_MouseUp"
+                        MouseWheel="Timeline_MouseWheel" />
+
+                <TextBlock x:Name="SplitInfoText" Foreground="#B45309" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+
+                <TextBlock Text="拖动两端蓝色手柄裁掉不要的片段 · 拖动红色播放头定位 · 空白处按住左右拖动可平移时间轴 · 滚轮或右上角滑块放大 / 缩小时间轴"
+                           Foreground="#98A2B3" FontSize="12" Margin="0,6,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- 导出条 -->
+        <Border Grid.Row="2" Margin="0,12,0,0" Background="White" BorderBrush="#E4E7EC" BorderThickness="1" CornerRadius="6" Padding="12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock x:Name="ExportStatusText" Text="导出为新的 MP4（保留原视频，不覆盖）" Foreground="#475467" />
+                    <ProgressBar x:Name="ExportProgress" Height="8" Margin="0,6,0,0" Minimum="0" Maximum="100" Value="0" />
+                </StackPanel>
+                <Button x:Name="ExportButton" Grid.Column="1" Content="导出为新视频" Width="130" Height="34" Margin="12,0,0,0" FontWeight="SemiBold" Click="Export_Click" />
+                <Button x:Name="CancelButton" Grid.Column="2" Content="关闭" Width="90" Height="34" Margin="8,0,0,0" Click="Cancel_Click" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

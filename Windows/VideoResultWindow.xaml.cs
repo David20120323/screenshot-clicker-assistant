@@ -30,13 +30,9 @@ public partial class VideoResultWindow : Window
     private void Open_Click(object sender, RoutedEventArgs e)
     {
         var path = VideoGalleryStore.GetPath(_video.FileName);
-        try
+        if (!OpenWithStore.Open(path, "video", out var error))
         {
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "无法打开视频");
+            MessageBox.Show(error, "无法打开视频");
         }
     }
 

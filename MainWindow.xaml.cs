@@ -46,6 +46,7 @@ public partial class MainWindow : Window
     private readonly List<CapturedImage> _capturedImages = new();
     private readonly VideoRecorder _videoRecorder = new();
     private RecordingStopWindow? _recordingStopWindow;
+    private RegionRecordingFrameWindow? _recordingFrameWindow;
     private readonly List<CapturedVideo> _capturedVideos = VideoGalleryStore.Load();
     private readonly TimerSettings _timerSettings = TimerSettingsStore.Load();
     private TimerOverlayWindow? _timerOverlay;
@@ -1131,14 +1132,17 @@ public partial class MainWindow : Window
 
     private int _openResultWindows;
 
-    /// <summary>记录结果小窗；全部结果小窗都关闭后，把主界面重新显示出来。</summary>
-    private void TrackResultWindow(Window window)
+    /// <summary>
+    /// 记录结果小窗；restoreMainOnClose 为 true 时，全部结果小窗都关闭后把主界面重新显示出来。
+    /// 截图结果小窗（选框/全屏/快捷键）传 false：选完选项或关闭后主界面保持最小化，不再自动弹出。
+    /// </summary>
+    private void TrackResultWindow(Window window, bool restoreMainOnClose = true)
     {
         _openResultWindows++;
         window.Closed += (_, _) =>
         {
             _openResultWindows = Math.Max(0, _openResultWindows - 1);
-            if (_openResultWindows == 0 && !_isClosing)
+            if (restoreMainOnClose && _openResultWindows == 0 && !_isClosing)
             {
                 RestoreMainWindowFromResult();
             }
@@ -1148,7 +1152,7 @@ public partial class MainWindow : Window
     private void ShowCaptureResult(Bitmap bitmap, Rectangle? bounds)
     {
         var window = new CaptureResultWindow(bitmap, bounds, AddCapturedImage);
-        TrackResultWindow(window);
+        TrackResultWindow(window, restoreMainOnClose: false);
         window.Show();
     }
 
@@ -1178,6 +1182,59 @@ public partial class MainWindow : Window
         }
 
         UpdateVideoRecordingUi();
+        StartLoadingVideoThumbnails();
+    }
+
+    private static readonly HashSet<string> VideoThumbnailAttempted = new();
+
+    /// <summary>后台读取每个视频第 1 秒处的画面作为列表缩略图（结果已缓存，读取失败时保留 MP4 占位）。</summary>
+    private void StartLoadingVideoThumbnails()
+    {
+        foreach (var item in _capturedVideos.ToList())
+        {
+            if (item.Thumbnail is not null)
+            {
+                continue;
+            }
+
+            lock (VideoThumbnailAttempted)
+            {
+                if (!VideoThumbnailAttempted.Add(item.FileName))
+                {
+                    continue;
+                }
+            }
+
+            var target = item;
+            var path = VideoGalleryStore.GetPath(item.FileName);
+            _ = Task.Run(() =>
+            {
+                var bmp = VideoEditor.GetThumbnailFrame(path);
+                if (bmp is null)
+                {
+                    return;
+                }
+
+                try
+                {
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        try
+                        {
+                            target.Thumbnail = bmp;
+                        }
+                        catch
+                        {
+                            // 界面已关闭等情况忽略。
+                        }
+                    }));
+                }
+                catch
+                {
+                    // 应用退出中忽略。
+                }
+            });
+        }
     }
 
     private List<CapturedVideo> GetSelectedVideos() =>
@@ -1190,6 +1247,11 @@ public partial class MainWindow : Window
         StopVideoButton.IsEnabled = recording;
         RecordRegionVideoButton.IsEnabled = !busy;
         RecordFullVideoButton.IsEnabled = !busy;
+
+        var allSelected = _capturedVideos.Count > 0 && _capturedVideos.All(v => v.IsSelected);
+        SelectAllVideosButton.Content = allSelected ? "取消全选" : "全选";
+        SelectAllVideosButton.IsEnabled = _capturedVideos.Count > 0;
+        EditVideoButton.IsEnabled = _capturedVideos.Count > 0;
 
         VideoStatusText.Text = recording
             ? "正在录制，点击“停止录制”生成 MP4。"
@@ -1333,14 +1395,23 @@ public partial class MainWindow : Window
     {
         try
         {
-            _videoRecorder.Start(region);
+            CloseRecordingFrame();
+            // 先显示“录制中”胶囊并拿到窗口句柄：录制器启动时会把这个窗口排除出录制画面（必须在创建录制器之前设置），
+            // 所以哪怕胶囊被拖进了框选区域里，也不会被录进视频。
+            var excludeHwnd = ShowRecordingStopWindow();
+            _videoRecorder.Start(region, excludeHwnd);
             _minimizedForVideoRecording = keepMinimized;
-            ShowRecordingStopWindow();
+            if (_videoRecorder.CurrentRegion.HasValue)
+            {
+                ShowRecordingFrame(_videoRecorder.CurrentRegion.Value);
+            }
+
             UpdateVideoRecordingUi();
         }
         catch (Exception ex)
         {
             AppLog.WriteException("视频录制启动失败", ex);
+            CloseRecordingFrame();
             CloseRecordingStopWindow();
             MessageBox.Show($"视频录制启动失败：{ex.Message}", "录制失败");
             RestoreMainWindowAfterRecording();
@@ -1350,14 +1421,18 @@ public partial class MainWindow : Window
 
     private void StopVideo_Click(object sender, RoutedEventArgs e)
     {
+        CloseRecordingFrame();
         _videoRecorder.Stop();
+        // 点“结束”或按 Ctrl+Alt+R 后胶囊立即收起，不用等 MP4 收尾完成。
+        _recordingStopWindow?.Close();
         UpdateVideoRecordingUi();
     }
 
-    private void ShowRecordingStopWindow()
+    /// <summary>显示“录制中”胶囊窗口，返回它的窗口句柄（供录制器在启动前把胶囊排除出画面）。</summary>
+    private IntPtr ShowRecordingStopWindow()
     {
         CloseRecordingStopWindow();
-        _recordingStopWindow = new RecordingStopWindow(() => Dispatcher.BeginInvoke(new Action(() => StopVideo_Click(this, new RoutedEventArgs()))));
+        _recordingStopWindow = new RecordingStopWindow(_videoRecorder, () => Dispatcher.BeginInvoke(new Action(() => StopVideo_Click(this, new RoutedEventArgs()))));
         _recordingStopWindow.Closed += (sender, _) =>
         {
             if (ReferenceEquals(_recordingStopWindow, sender))
@@ -1366,12 +1441,62 @@ public partial class MainWindow : Window
             }
         };
         _recordingStopWindow.Show();
+        return new System.Windows.Interop.WindowInteropHelper(_recordingStopWindow).Handle;
     }
 
     private void CloseRecordingStopWindow()
     {
+        CloseRecordingFrame();
         _recordingStopWindow?.Close();
         _recordingStopWindow = null;
+    }
+
+    /// <summary>在屏幕上显示区域录屏的蓝色取景框（框体画在录制区域外侧，不会进入视频；鼠标穿透）。</summary>
+    private void ShowRecordingFrame(Rectangle regionPhysical)
+    {
+        CloseRecordingFrame();
+        try
+        {
+            var frame = new RegionRecordingFrameWindow(regionPhysical)
+            {
+                Owner = null,
+                ShowActivated = false
+            };
+            frame.Closed += (sender, _) =>
+            {
+                if (ReferenceEquals(_recordingFrameWindow, sender))
+                {
+                    _recordingFrameWindow = null;
+                }
+            };
+            _recordingFrameWindow = frame;
+            frame.Show();
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteException("显示录屏取景框失败", ex);
+            CloseRecordingFrame();
+        }
+    }
+
+    /// <summary>关闭屏幕上的区域录屏蓝色取景框（停止录制、录制完成/失败、退出软件时都会调用）。</summary>
+    private void CloseRecordingFrame()
+    {
+        var frame = _recordingFrameWindow;
+        _recordingFrameWindow = null;
+        if (frame is null)
+        {
+            return;
+        }
+
+        try
+        {
+            frame.Close();
+        }
+        catch
+        {
+            // 退出/收尾时忽略关闭异常。
+        }
     }
 
     private void OnVideoRecordingCompleted(string path, long fileSizeBytes, double durationSeconds, Rectangle? bounds)
@@ -1421,6 +1546,63 @@ public partial class MainWindow : Window
         if (sender is CheckBox check && check.DataContext is CapturedVideo item)
         {
             item.IsSelected = check.IsChecked == true;
+            UpdateVideoRecordingUi();
+        }
+    }
+
+    private void SelectAllVideos_Click(object sender, RoutedEventArgs e)
+    {
+        if (_capturedVideos.Count == 0)
+        {
+            return;
+        }
+
+        // 已全部选中时再点一次 = 取消全选
+        var selectAll = !_capturedVideos.All(v => v.IsSelected);
+        foreach (var item in _capturedVideos)
+        {
+            item.IsSelected = selectAll;
+        }
+
+        RefreshVideos();
+    }
+
+    private void EditVideo_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = GetSelectedVideos();
+        if (selected.Count == 0)
+        {
+            MessageBox.Show("请先在下方勾选 1 个要剪辑的视频，再点“剪辑”。", "提示");
+            return;
+        }
+
+        if (selected.Count > 1)
+        {
+            MessageBox.Show("一次只能剪辑 1 个视频，请只勾选 1 个。", "提示");
+            return;
+        }
+
+        var source = selected[0];
+        var sourcePath = VideoGalleryStore.GetPath(source.FileName);
+        if (!File.Exists(sourcePath))
+        {
+            MessageBox.Show("找不到该视频文件（可能已被删除）。", "提示");
+            return;
+        }
+
+        var editor = new VideoEditorWindow(source, sourcePath) { Owner = this };
+        if (editor.ShowDialog() == true && editor.ResultVideos.Count > 0)
+        {
+            foreach (var newVideo in editor.ResultVideos)
+            {
+                _capturedVideos.Add(newVideo);
+            }
+
+            VideoGalleryStore.SaveMetadata(_capturedVideos);
+            RefreshVideos();
+            VideoStatusText.Text = editor.ResultVideos.Count > 1
+                ? "剪辑完成，已生成 2 个新视频（原视频保留）。"
+                : "剪辑完成，已生成新视频（原视频保留）。";
         }
     }
 
@@ -1435,18 +1617,38 @@ public partial class MainWindow : Window
 
         foreach (var video in selected)
         {
-            try
+            var path = VideoGalleryStore.GetPath(video.FileName);
+            if (!OpenWithStore.Open(path, "video", out var error))
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                    VideoGalleryStore.GetPath(video.FileName))
-                {
-                    UseShellExecute = true
-                });
+                MessageBox.Show(error, "无法打开视频");
+                break;
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, "无法打开视频");
-            }
+        }
+    }
+
+    private void OpenWithVideo_Click(object sender, RoutedEventArgs e)
+    {
+        ChooseOpenWith("video", "视频");
+    }
+
+    private void ChooseOpenWith(string kind, string label)
+    {
+        var (_, current) = OpenWithStore.Get(kind);
+        var currentText = string.IsNullOrWhiteSpace(current) ? "系统默认程序" : current!;
+        var dialog = new OpenWithDialog(kind, currentText) { Owner = this };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        OpenWithStore.Set(kind, dialog.SelectedPath, dialog.SelectedName);
+        if (dialog.SelectedPath is null)
+        {
+            MessageBox.Show($"已改回：打开{label}时使用系统默认程序。", "打开方式");
+        }
+        else
+        {
+            MessageBox.Show($"已设置：以后打开{label}时使用「{dialog.SelectedName}」。\n随时可以再点「打开方式」更改。", "打开方式");
         }
     }
 
@@ -1542,6 +1744,36 @@ public partial class MainWindow : Window
 
     private List<CapturedImage> GetSelectedCaptured() =>
         _capturedImages.Where(i => i.IsSelected).ToList();
+
+    private void OpenSelectedCapture_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = GetSelectedCaptured();
+        if (selected.Count == 0)
+        {
+            MessageBox.Show("请先勾选要打开的截图。", "提示");
+            return;
+        }
+
+        foreach (var image in selected)
+        {
+            if (string.IsNullOrWhiteSpace(image.FileName))
+            {
+                continue;
+            }
+
+            var path = CaptureGalleryStore.GetPath(image.FileName);
+            if (!OpenWithStore.Open(path, "image", out var error))
+            {
+                MessageBox.Show(error, "无法打开图片");
+                break;
+            }
+        }
+    }
+
+    private void OpenWithCapture_Click(object sender, RoutedEventArgs e)
+    {
+        ChooseOpenWith("image", "图片");
+    }
 
     private static string GetClipboardTempDir() =>
         Path.Combine(Path.GetTempPath(), "ScreenshotClickerClipboard");
@@ -1761,7 +1993,7 @@ public partial class MainWindow : Window
 
         if (captured != null && bounds.HasValue)
         {
-            // 只显示结果小窗，主界面保持最小化，不占屏幕；结果小窗关闭后再恢复主界面。
+            // 只显示结果小窗，主界面保持最小化不占屏幕；选完选项或关闭小窗后也不自动弹回主界面。
             MinimizeMainWindowForResult();
             ShowCaptureResult(captured, bounds);
         }
@@ -2782,7 +3014,16 @@ public partial class MainWindow : Window
             // 忽略。
         }
 
-        // 3) 视频录制（停止并把正在写的 MP4 收尾）。
+        // 3) 视频录制（停止并把正在写的 MP4 收尾，同时清掉屏幕上的蓝色录屏取景框）。
+        try
+        {
+            CloseRecordingFrame();
+        }
+        catch
+        {
+            // 忽略。
+        }
+
         try
         {
             CloseRecordingStopWindow();

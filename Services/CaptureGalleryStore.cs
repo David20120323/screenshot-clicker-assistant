@@ -29,6 +29,10 @@ public static class CaptureGalleryStore
 
     private static string MetadataPath => Path.Combine(RootDir, "gallery.json");
 
+    public static string RootDirectory => RootDir;
+
+    public static string GetPath(string fileName) => Path.Combine(RootDir, fileName);
+
     private sealed record CapturedImageRecord(
         string Id,
         string FileName,

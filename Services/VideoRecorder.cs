@@ -14,6 +14,59 @@ public sealed class VideoRecorder : IDisposable
 
     public bool IsRecording { get; private set; }
 
+    /// <summary>录制是否处于暂停状态（暂停期间画面不录入、计时也暂停）。</summary>
+    public bool IsPaused { get; private set; }
+
+    /// <summary>已录制时长（不含暂停的时间）。</summary>
+    public TimeSpan Elapsed => _elapsed.Elapsed;
+
+    /// <summary>当前（最近一次）录制实际使用的物理像素区域；全屏录制时为 null。</summary>
+    public Rectangle? CurrentRegion { get; private set; }
+
+    /// <summary>暂停录制</summary>
+    public void Pause()
+    {
+        var recorder = _recorder;
+        if (!IsRecording || IsPaused || _stopping || recorder is null)
+        {
+            return;
+        }
+
+        try
+        {
+            recorder.Pause();
+            IsPaused = true;
+            _elapsed.Stop();
+            AppLog.Write("录制已暂停。");
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteException("暂停录制失败", ex);
+        }
+    }
+
+    /// <summary>从暂停处继续录制。</summary>
+    public void Resume()
+    {
+        var recorder = _recorder;
+        if (!IsRecording || !IsPaused || _stopping || recorder is null)
+        {
+            return;
+        }
+
+        try
+        {
+            recorder.Resume();
+            IsPaused = false;
+            _elapsed.Start();
+            AppLog.Write("录制已继续。");
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteException("继续录制失败", ex);
+        }
+    }
+
     private volatile bool _stopping;
 
     /// <summary>还在录制或正在收尾生成 MP4。</summary>
@@ -24,13 +77,27 @@ public sealed class VideoRecorder : IDisposable
 
     public void Start(Rectangle? region)
     {
+        Start(region, IntPtr.Zero);
+    }
+
+    /// <summary>
+    /// 开始录制。excludeWindow 不为 0 时，会把这个窗口排除出录制画面（必须在创建录制器之前设置才生效；
+    /// 用于“录制中”胶囊：即使胶囊被拖进了框选区域里，也不会被录进视频）。
+    /// </summary>
+    public void Start(Rectangle? region, IntPtr excludeWindow)
+    {
         StopInternal();
 
         var fileName = $"{Guid.NewGuid()}.mp4";
         _filePath = Path.Combine(VideoGalleryStore.RootDirectory, fileName);
 
         Rectangle? recordingRegion = null;
-        var source = new DisplayRecordingSource(DisplayRecordingSource.MainMonitor);
+        CurrentRegion = null;
+        // 使用 Windows Graphics Capture：画面区域选择更稳定，并且支持把悬浮胶囊窗口排除出录制画面。
+        var source = new DisplayRecordingSource(DisplayRecordingSource.MainMonitor)
+        {
+            RecorderApi = RecorderApi.WindowsGraphicsCapture
+        };
         var outputOptions = new OutputOptions
         {
             RecorderMode = RecorderMode.Video
@@ -42,7 +109,9 @@ public sealed class VideoRecorder : IDisposable
             var selected = region.Value;
             selected.Intersect(screen);
 
-            var width = selected.Width & ~1;
+            // 录制宽度必须是 16 的倍数：否则 ScreenRecorderLib 产出的 MP4 会出现逐行错位（斜纹/白线）。
+            // 这里把选区宽度向下对齐到 16 的倍数（最多缩小 15 像素），蓝色取景框也同步显示对齐后的实际录制区域。
+            var width = selected.Width & ~15;
             var height = selected.Height & ~1;
             if (width < 64 || height < 64)
             {
@@ -51,6 +120,7 @@ public sealed class VideoRecorder : IDisposable
 
             selected = new Rectangle(selected.X, selected.Y, width, height);
             recordingRegion = selected;
+            CurrentRegion = selected;
             source.SourceRect = new ScreenRect(
                 selected.X,
                 selected.Y,
@@ -92,6 +162,20 @@ public sealed class VideoRecorder : IDisposable
             }
         };
 
+        if (excludeWindow != IntPtr.Zero)
+        {
+            // 该排除列表在创建录制器时生效，所以必须放在 CreateRecorder 之前调用。
+            try
+            {
+                var ok = Recorder.SetExcludeFromCapture(excludeWindow, true);
+                AppLog.Write($"录制胶囊窗口排除出画面（开始录制前）：hwnd=0x{excludeWindow.ToInt64():X}，结果={ok}");
+            }
+            catch (Exception ex)
+            {
+                AppLog.WriteException("设置窗口排除出录制画面失败", ex);
+            }
+        }
+
         _recorder = Recorder.CreateRecorder(options);
         _recorder.OnRecordingComplete += OnRecordingCompleted;
         _recorder.OnRecordingFailed += OnRecordingFailed;
@@ -100,6 +184,7 @@ public sealed class VideoRecorder : IDisposable
         AppLog.Write($"开始录制：{_filePath}，区域={recordingRegion}");
         _elapsed.Restart();
         IsRecording = true;
+        IsPaused = false;
 
         try
         {
@@ -135,6 +220,7 @@ public sealed class VideoRecorder : IDisposable
 
         _stopping = true;
         IsRecording = false;
+        IsPaused = false;
         _elapsed.Stop();
 
         // ScreenRecorderLib 的 Stop() 会阻塞等待录制线程收尾并触发完成事件。
@@ -162,6 +248,7 @@ public sealed class VideoRecorder : IDisposable
     private void OnRecordingCompleted(object? sender, RecordingCompleteEventArgs e)
     {
         IsRecording = false;
+        IsPaused = false;
         _stopping = false;
         _elapsed.Stop();
 
@@ -180,6 +267,7 @@ public sealed class VideoRecorder : IDisposable
     private void OnRecordingFailed(object? sender, RecordingFailedEventArgs e)
     {
         IsRecording = false;
+        IsPaused = false;
         _stopping = false;
         CleanupRecorder();
 
@@ -205,6 +293,7 @@ public sealed class VideoRecorder : IDisposable
         _recorder = null;
         var wasRecording = IsRecording;
         IsRecording = false;
+        IsPaused = false;
         _stopping = false;
         _elapsed.Reset();
 

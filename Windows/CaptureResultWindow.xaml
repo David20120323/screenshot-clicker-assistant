@@ -1,0 +1,24 @@
+<Window x:Class="ScreenshotClicker.Windows.CaptureResultWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="截图完成"
+        Width="380"
+        SizeToContent="Height"
+        WindowStartupLocation="Manual"
+        Topmost="True"
+        ResizeMode="NoResize">
+    <StackPanel Margin="14">
+        <Border Background="#111111" Padding="4" HorizontalAlignment="Center">
+            <Image x:Name="PreviewImage" MaxWidth="280" MaxHeight="150" Stretch="Uniform" />
+        </Border>
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+            <Button Content="复制剪贴板 (W)" Click="Copy_Click" Width="112" Margin="0,0,6,0" />
+            <Button Content="保存到磁盘 (E)" Click="Save_Click" Width="112" Margin="0,0,6,0" />
+            <Button Content="悬浮屏幕 (Q)" Click="Pin_Click" Width="112" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <Button Content="存入软件 (A)" Click="Gallery_Click" Width="168" Margin="0,0,6,0" />
+            <Button Content="删除 (Z)" Click="Delete_Click" Width="112" Foreground="#D92D20" />
+        </StackPanel>
+    </StackPanel>
+</Window>

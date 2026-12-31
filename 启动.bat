@@ -1,0 +1,3 @@
+@echo off
+set "APP_DIR=%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$dir=Join-Path $env:APP_DIR 'bin\x64\Release\net11.0-windows'; $exe=Get-ChildItem $dir -Filter *.exe -ErrorAction SilentlyContinue | Select-Object -First 1; if($null -eq $exe){ Write-Host 'Build output not found, building...'; dotnet build (Join-Path $env:APP_DIR 'ScreenshotClicker.csproj') -c Release -p:Platform=x64; $exe=Get-ChildItem $dir -Filter *.exe | Select-Object -First 1 }; if($null -ne $exe){ Start-Process $exe.FullName } else { Write-Host 'Failed to find executable'; pause }"

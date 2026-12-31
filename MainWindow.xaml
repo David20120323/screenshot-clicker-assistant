@@ -1,0 +1,907 @@
+﻿<Window x:Class="ScreenshotClicker.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="截图与变化自动点击助手"
+        Icon="Assets/app.ico"
+        Width="700"
+        Height="760"
+        MinWidth="620"
+        MinHeight="680"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style x:Key="HelpButton" TargetType="Button">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="#DCE6F5" />
+            <Setter Property="Foreground" Value="#3A5A8C" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Hb" CornerRadius="8"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="#9FB6D8" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Hb" Property="Background" Value="#C7D8F2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#C9D2E0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="6,0" />
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#C9D2E0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="ComboBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="4" />
+                            <ContentPresenter x:Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="8,0,28,0"
+                                              HorizontalAlignment="Left"
+                                              VerticalAlignment="Center" />
+                            <ToggleButton x:Name="ToggleButton"
+                                          Grid.ColumnSpan="2"
+                                          Focusable="False"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent" BorderThickness="0">
+                                            <Path Data="M0,0 L8,0 L4,5 Z"
+                                                  Fill="#475467"
+                                                  HorizontalAlignment="Right"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,11,0" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Slide">
+                                <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="260"
+                                        Background="White"
+                                        BorderBrush="#C9D2E0"
+                                        BorderThickness="1"
+                                        CornerRadius="4">
+                                    <ScrollViewer>
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBorder"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#EAF2FF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#C9D2E0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#172033" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="#F8FAFC" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="#EEF2F7" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="#F8FAFC" />
+                                <Setter Property="Foreground" Value="#98A2B3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <TabControl>
+            <TabItem Header="截图与悬浮">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="截图后会先存到软件内，勾选缩略图后可批量复制、保存或悬浮。"
+                                   TextWrapping="Wrap"
+                                   FontSize="14"
+                                   Margin="0,0,0,16" />
+
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="CaptureRegionButton"
+                                    Content="框选截图"
+                                    Width="150"
+                                    Height="34"
+                                    Margin="0,0,10,0"
+                                    Click="CaptureRegion_Click" />
+                            <Button x:Name="CaptureFullButton"
+                                    Content="全屏截图"
+                                    Width="150"
+                                    Height="34"
+                                    Click="CaptureFull_Click" />
+                        </StackPanel>
+
+                        <TextBlock Text="快捷键：Ctrl+Alt+S 框选截图；Ctrl+Alt+F 全屏截图。"
+                                   Foreground="#666666"
+                                   Margin="0,14,0,0" />
+
+                        <GroupBox Header="软件内截图" Margin="0,20,0,0" Padding="12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <Button x:Name="SelectAllCaptureButton" Content="全选" Width="72" Margin="0,0,6,0" Click="SelectAllCapture_Click" />
+                                    <Button x:Name="ClearCaptureSelectionButton" Content="取消选择" Width="82" Margin="0,0,6,0" Click="ClearCaptureSelection_Click" />
+                                    <Button x:Name="CopySelectedCaptureButton" Content="复制所选" Width="92" Margin="0,0,6,0" Click="CopySelectedCapture_Click" />
+                                    <Button x:Name="SaveSelectedCaptureButton" Content="保存所选" Width="82" Margin="0,0,6,0" Click="SaveSelectedCapture_Click" />
+                                    <Button x:Name="FloatSelectedCaptureButton" Content="悬浮所选" Width="82" Margin="0,0,6,0" Click="FloatSelectedCapture_Click" />
+                                    <Button x:Name="DeleteSelectedCaptureButton" Content="删除所选" Width="82" Click="DeleteSelectedCapture_Click" />
+                                </StackPanel>
+
+                                <TextBlock x:Name="CaptureCountText" Foreground="#64748B" Margin="0,0,0,8" />
+
+                                <ScrollViewer Height="280" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl x:Name="CapturedItems">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="150" Margin="6" Padding="6" Background="#F8FAFC" BorderBrush="#D0D5DD" BorderThickness="1" CornerRadius="6">
+                                                <StackPanel>
+                                                    <CheckBox x:Name="SelectCheckBox" Content="选择" HorizontalAlignment="Left" IsChecked="{Binding IsSelected}" Click="CaptureSelection_Click" />
+                                                    <Border Background="#111111" Margin="0,6,0,6">
+                                                        <Image Source="{Binding Thumbnail}" MaxWidth="132" MaxHeight="100" Stretch="Uniform" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontSize="11" Foreground="#475467" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="视频录制（MP4 保存到本地）" Margin="0,20,0,0" Padding="12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button x:Name="RecordRegionVideoButton"
+                                            Content="框选录制视频"
+                                            Width="130"
+                                            Height="32"
+                                            Margin="0,0,8,0"
+                                            Click="RecordRegionVideo_Click" />
+                                    <Button x:Name="RecordFullVideoButton"
+                                            Content="全屏录制视频"
+                                            Width="130"
+                                            Height="32"
+                                            Margin="0,0,8,0"
+                                            Click="RecordFullVideo_Click" />
+                                    <Button x:Name="StopVideoButton"
+                                            Content="停止录制"
+                                            Width="100"
+                                            Height="32"
+                                            IsEnabled="False"
+                                            Click="StopVideo_Click" />
+                                </StackPanel>
+
+                                <TextBlock x:Name="VideoStatusText" Foreground="#64748B" Margin="0,0,0,8" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button x:Name="OpenSelectedVideoButton" Content="打开所选" Width="92" Margin="0,0,6,0" Click="OpenSelectedVideo_Click" />
+                                    <Button x:Name="SaveSelectedVideoButton" Content="另存所选" Width="92" Margin="0,0,6,0" Click="SaveSelectedVideo_Click" />
+                                    <Button x:Name="DeleteSelectedVideoButton" Content="删除所选" Width="92" Click="DeleteSelectedVideo_Click" />
+                                </StackPanel>
+
+                                <ScrollViewer Height="180" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl x:Name="VideoItems">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Width="150" Margin="6" Padding="6" Background="#F8FAFC" BorderBrush="#D0D5DD" BorderThickness="1" CornerRadius="6">
+                                                    <StackPanel>
+                                                        <CheckBox x:Name="SelectCheckBox" Content="选择" HorizontalAlignment="Left" IsChecked="{Binding IsSelected}" Click="VideoSelection_Click" />
+                                                        <Border Background="#111111" Height="78" Margin="0,6,0,6">
+                                                            <TextBlock Text="MP4" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontSize="11" Foreground="#475467" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="变化自动点击">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="先选择监测区域和点击位置；区域内出现文字、数字、图标、色块或颜色变化时自动点击。"
+                                   TextWrapping="Wrap"
+                                   FontSize="13"
+                                   Margin="0,0,0,10" />
+
+                        <Border Background="#FDECEC"
+                                BorderBrush="#E57373"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="8,6"
+                                Margin="0,0,0,12">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="紧急停止"
+                                           FontWeight="Bold"
+                                           Foreground="#B71C1C"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+                                <TextBlock Text="Ctrl+Alt+Q（鼠标快速移到屏幕左上角也可触发）"
+                                           FontWeight="Bold"
+                                           Foreground="#111111"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+
+                        <GroupBox Header="谷歌小恐龙加速跟随" Padding="12" Margin="0,0,0,12" Background="#F0FDF4" BorderBrush="#86EFAC">
+                            <StackPanel>
+                                <CheckBox x:Name="DinoAutoShiftCheck"
+                                          Content="开启后，检测区域按小恐龙加速规律缓慢向障碍物来向（屏幕右侧）移动"
+                                          IsChecked="False" />
+                                <TextBlock Text="请在游戏开始后启动监测；移动距离按 Chrome 恐龙从约 6px/帧加速到 13px/帧的规律计算。"
+                                           TextWrapping="Wrap"
+                                           Foreground="#166534"
+                                           FontSize="12"
+                                           Margin="0,6,0,0" />
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="1. 选择位置" Padding="12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button x:Name="SelectRegionButton"
+                                            Content="选择监测区域"
+                                            Width="120"
+                                            Height="30"
+                                            Margin="0,0,10,0"
+                                            Click="SelectRegion_Click" />
+                                    <TextBlock x:Name="RegionText"
+                                               Text="尚未选择"
+                                               VerticalAlignment="Center"
+                                               Foreground="#555555" />
+                                </StackPanel>
+
+                                <TextBlock Text="已选区域（可添加多个；勾选后参与检测，仅一个时默认启用）"
+                                           Foreground="#666666"
+                                           FontSize="12"
+                                           Margin="0,0,0,4" />
+                                <ItemsControl x:Name="RegionItems">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
+                                    <Button x:Name="SelectPointButton"
+                                            Content="选择点击位置"
+                                            Width="120"
+                                            Height="30"
+                                            Margin="0,0,10,0"
+                                            Click="SelectPoint_Click" />
+                                    <TextBlock x:Name="PointText"
+                                               Text="尚未选择"
+                                               VerticalAlignment="Center"
+                                               Foreground="#555555" />
+                                </StackPanel>
+
+                                <Border x:Name="PointPreviewCard"
+                                        Visibility="Collapsed"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,0,0,4"
+                                        Padding="6"
+                                        Background="#F4F6FA"
+                                        BorderBrush="#C9D2E0"
+                                        BorderThickness="1"
+                                        CornerRadius="6">
+                                    <StackPanel>
+                                        <Image x:Name="PointPreviewImage"
+                                               MaxHeight="240"
+                                               Stretch="Uniform"
+                                               HorizontalAlignment="Center" />
+                                        <TextBlock x:Name="PointPreviewCaption"
+                                                   FontSize="11"
+                                                   Foreground="#555555"
+                                                   Margin="0,4,0,0"
+                                                   Text="红点为点击位置" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="2. 触发规则" Padding="12" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="178" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="检测方式：" VerticalAlignment="Center" />
+                                <DockPanel Grid.Row="0" Grid.Column="1">
+                                    <Button Style="{StaticResource HelpButton}" Content="?" Click="Help_Click"
+                                            DockPanel.Dock="Right"
+                                            Tag="画面变化：比较监测区域内的像素差异，适合数字、文字、图标、色块等局部变化。&#10;颜色变化：比较整个区域的平均颜色，适合整屏变色、亮度或色调变化。" />
+                                    <ComboBox x:Name="ModeCombo" SelectedIndex="0">
+                                        <ComboBoxItem Content="画面变化（文字/数字/图标/色块）" />
+                                        <ComboBoxItem Content="颜色变化（平均颜色）" />
+                                    </ComboBox>
+                                </DockPanel>
+
+                                <TextBlock x:Name="ThresholdLabel" Grid.Row="1" Grid.Column="0" Text="变化像素比例 ≥ (%)：" VerticalAlignment="Center" />
+                                <DockPanel Grid.Row="1" Grid.Column="1">
+                                    <Button Style="{StaticResource HelpButton}" Content="?" Click="Help_Click"
+                                            DockPanel.Dock="Right"
+                                            Tag="画面模式：变化像素占总像素的百分比达到该值才触发，数值越大越不敏感。&#10;颜色模式：平均颜色差值达到该数值（0–255）才触发。" />
+                                    <TextBox x:Name="ThresholdBox" Text="1.0" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <TextBlock x:Name="PixelLabel" Grid.Row="2" Grid.Column="0" Text="单像素差异阈值：" VerticalAlignment="Center" />
+                                <DockPanel Grid.Row="2" Grid.Column="1">
+                                    <Button Style="{StaticResource HelpButton}" Content="?" Click="Help_Click"
+                                            DockPanel.Dock="Right"
+                                            Tag="单个像素的 RGB 差值超过该值，才算这个像素发生了变化，用于忽略轻微噪点、压缩抖动。&#10;颜色变化模式下不使用此项。" />
+                                    <TextBox x:Name="PixelThresholdBox" Text="25" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="检测间隔（毫秒）：" VerticalAlignment="Center" />
+                                <DockPanel Grid.Row="3" Grid.Column="1">
+                                    <Button Style="{StaticResource HelpButton}" Content="?" Click="Help_Click"
+                                            DockPanel.Dock="Right"
+                                            Tag="每隔多少毫秒截取并比较一次画面。数值越小反应越快（可低至 10 毫秒），但 CPU 占用越高；建议 20–100 毫秒。" />
+                                    <TextBox x:Name="IntervalBox" Text="300" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="点击冷却（毫秒）：" VerticalAlignment="Center" />
+                                <DockPanel Grid.Row="4" Grid.Column="1">
+                                    <Button Style="{StaticResource HelpButton}" Content="?" Click="Help_Click"
+                                            DockPanel.Dock="Right"
+                                            Tag="两次自动点击之间的最小间隔，防止画面还没稳定就连续点击。" />
+                                    <TextBox x:Name="CooldownBox" Text="1000" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <TextBlock Grid.Row="5" Grid.Column="0" Text="鼠标动作：" VerticalAlignment="Center" />
+                                <DockPanel Grid.Row="5" Grid.Column="1">
+                                    <Button Style="{StaticResource HelpButton}" Content="?" Click="Help_Click"
+                                            DockPanel.Dock="Right"
+                                            Tag="检测到变化时模拟的动作：左键单击、右键单击、左键双击或空格键。左键、右键和空格键可设置按下时间；双击保持固定节奏。" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <ComboBox x:Name="ActionCombo" SelectedIndex="0" Width="120">
+                                            <ComboBoxItem Content="左键单击" />
+                                            <ComboBoxItem Content="右键单击" />
+                                            <ComboBoxItem Content="左键双击" />
+                                            <ComboBoxItem Content="空格键" />
+                                        </ComboBox>
+                                        <TextBlock Text="按下时间" VerticalAlignment="Center" Margin="10,0,4,0" />
+                                        <TextBox x:Name="PressDurationBox" Text="10" Width="56" VerticalAlignment="Center" />
+                                        <TextBlock Text="ms（0=立即抬起）" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="#666666" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <TextBlock Grid.Row="6" Grid.Column="0" Text="重复方式：" VerticalAlignment="Center" />
+                                <DockPanel Grid.Row="6" Grid.Column="1">
+                                    <Button Style="{StaticResource HelpButton}" Content="?" Click="Help_Click"
+                                            DockPanel.Dock="Right"
+                                            Tag="每次出现新变化：画面稳定后再次出现变化才点击。&#10;条件持续时按冷却重复点击：只要变化仍在，就按冷却时间反复点。&#10;只触发一次（推荐）：点击一次后自动停止监测，并恢复软件主界面。" />
+                                    <ComboBox x:Name="RepeatCombo" SelectedIndex="2"
+                                              SelectionChanged="RepeatCombo_SelectionChanged">
+                                        <ComboBoxItem Content="每次出现新变化时点击" />
+                                        <ComboBoxItem Content="条件持续时按冷却重复点击" />
+                                        <ComboBoxItem Content="只触发一次（推荐）" />
+                                    </ComboBox>
+                                </DockPanel>
+
+                                <TextBlock Grid.Row="7" Grid.Column="0" Text="开始前点击次数：" VerticalAlignment="Center" />
+                                <DockPanel Grid.Row="7" Grid.Column="1">
+                                    <Button Style="{StaticResource HelpButton}" Content="?" Click="Help_Click"
+                                            DockPanel.Dock="Right"
+                                            Tag="点“开始监测”后，工具会隐藏并等待你在目标界面手动点击 N 次（顶部会提示剩余次数）。&#10;这些点击引起的画面变化会被忽略：点完并等待页面稳定后才记录基准、开始检测。&#10;“点完后等待”是最后一次点击到开始记录基准之间的最短时间。次数为 0 时不等待。&#10;“触发后继续方式”的次数单独设置；这里的间隔用于开始前等待和触发后补点间隔。" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBox x:Name="PreClickCountBox"
+                                                  Text="0"
+                                                  Width="48"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock Text="次，点完后等待" VerticalAlignment="Center" Margin="8,0" />
+                                        <TextBox x:Name="PreClickIntervalBox"
+                                                  Text="300"
+                                                  Width="60"
+                                                  VerticalAlignment="Center" />
+                                        <TextBlock Text="毫秒" VerticalAlignment="Center" Margin="8,0" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <TextBlock Grid.Row="8" Grid.Column="0" Text="触发后继续方式：" VerticalAlignment="Center" />
+                                <DockPanel Grid.Row="8" Grid.Column="1">
+                                    <Button Style="{StaticResource HelpButton}" Content="?" Click="Help_Click"
+                                            DockPanel.Dock="Right"
+                                            Tag="仅在“每次出现新变化时点击”模式下生效。&#10;自动补点：每次自动点击后，按右侧次数和间隔自动再点。&#10;等待手动点击：每次自动点击后暂停，等你手动点完指定次数再继续。&#10;不额外操作：点击后等待画面稳定并继续检测。&#10;次数为 0 时不会补点，也不会等待手动点击。" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <ComboBox x:Name="PostTriggerCombo" SelectedIndex="0" Width="150">
+                                            <ComboBoxItem Content="不额外操作" />
+                                            <ComboBoxItem Content="自动补点 N 次" />
+                                            <ComboBoxItem Content="等待我手动点 N 次" />
+                                        </ComboBox>
+                                        <TextBlock Text="次数" VerticalAlignment="Center" Margin="8,0,4,0" />
+                                        <TextBox x:Name="PostClickCountBox" Text="0" Width="44" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Grid>
+                        </GroupBox>
+
+                        <TextBlock x:Name="StatusText" Text="未开始" Foreground="#777777" Margin="0,0,0,8" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button x:Name="StartButton"
+                                    Content="开始监测"
+                                    Width="180"
+                                    Height="34"
+                                    Margin="0,0,10,0"
+                                    Click="Start_Click" />
+                            <Button x:Name="StopButton"
+                                    Content="停止"
+                                    Width="100"
+                                    Height="34"
+                                    Click="Stop_Click" />
+                        </StackPanel>
+
+                        <TextBlock Text="快捷键：Ctrl+Alt+M 开始/停止；Ctrl+Alt+S 框选截图；Ctrl+Alt+F 全屏截图。"
+                                   Foreground="#777777"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,10" />
+
+                        <TextBlock Text="说明：开始前点击、自动点击以及在本窗口内点击所引起的画面变化会被忽略，需再次出现新变化才会触发点击。"
+                                   Foreground="#999999"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Margin="0,0,0,10" />
+
+                        <GroupBox Header="运行日志" Padding="8">
+                            <TextBox x:Name="LogBox"
+                                     Height="150"
+                                     IsReadOnly="True"
+                                     VerticalContentAlignment="Top"
+                                     VerticalScrollBarVisibility="Auto"
+                                     TextWrapping="Wrap"
+                                     Background="White" />
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="顺序连点器">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="可在屏幕上依次添加多个点击点；支持手动循环连点，或在监测区域发生变化后按顺序执行整组点击。"
+                                   TextWrapping="Wrap"
+                                   FontSize="13"
+                                   Margin="0,0,0,10" />
+
+                        <GroupBox Header="1. 点击点位（按添加顺序执行）" Padding="12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button x:Name="AddSequencePointButton"
+                                            Content="添加点击点"
+                                            Width="120"
+                                            Margin="0,0,8,0"
+                                            Click="AddSequencePoint_Click" />
+                                    <Button x:Name="UseSelectedPointButton"
+                                            Content="使用已选位置"
+                                            Width="120"
+                                            Margin="0,0,8,0"
+                                            Click="UseSelectedSequencePoint_Click" />
+                                    <Button x:Name="ClearSequencePointsButton"
+                                            Content="清空点位"
+                                            Width="90"
+                                            Click="ClearSequencePoints_Click" />
+                                </StackPanel>
+                                <ItemsControl x:Name="SequencePointItems" />
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="2. 运行设置" Padding="12" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="178" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="触发方式：" VerticalAlignment="Center" />
+                                <ComboBox x:Name="SequenceModeCombo" Grid.Row="0" Grid.Column="1" SelectedIndex="0"
+                                          SelectionChanged="SequenceModeCombo_SelectionChanged">
+                                    <ComboBoxItem Content="手动连续点击" />
+                                    <ComboBoxItem Content="监测区域变化后执行" />
+                                </ComboBox>
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="点击间隔（毫秒）：" VerticalAlignment="Center" />
+                                <TextBox x:Name="SequenceIntervalBox" Grid.Row="1" Grid.Column="1" Text="100" VerticalAlignment="Center" />
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="鼠标动作：" VerticalAlignment="Center" />
+                                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+                                    <ComboBox x:Name="SequenceActionCombo" Width="120" SelectedIndex="0">
+                                        <ComboBoxItem Content="左键单击" />
+                                        <ComboBoxItem Content="右键单击" />
+                                        <ComboBoxItem Content="左键双击" />
+                                    </ComboBox>
+                                    <TextBlock Text="按下时间" VerticalAlignment="Center" Margin="10,0,4,0" />
+                                    <TextBox x:Name="SequencePressDurationBox" Text="10" Width="56" VerticalAlignment="Center" />
+                                    <TextBlock Text="ms（0=立即抬起）" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="#666666" />
+                                </StackPanel>
+
+                                <TextBlock x:Name="SequenceThresholdLabel" Grid.Row="3" Grid.Column="0" Text="变化像素比例 ≥ (%)：" VerticalAlignment="Center" />
+                                <TextBox x:Name="SequenceThresholdBox" Grid.Row="3" Grid.Column="1" Text="1.0" VerticalAlignment="Center" />
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="单像素差异阈值：" VerticalAlignment="Center" />
+                                <TextBox x:Name="SequencePixelBox" Grid.Row="4" Grid.Column="1" Text="25" VerticalAlignment="Center" />
+
+                                <TextBlock Grid.Row="5" Grid.Column="0" Text="检测间隔（毫秒）：" VerticalAlignment="Center" />
+                                <TextBox x:Name="SequenceDetectIntervalBox" Grid.Row="5" Grid.Column="1" Text="300" VerticalAlignment="Center" />
+
+                                <TextBlock Grid.Row="6" Grid.Column="0" Text="触发冷却（毫秒）：" VerticalAlignment="Center" />
+                                <TextBox x:Name="SequenceCooldownBox" Grid.Row="6" Grid.Column="1" Text="1000" VerticalAlignment="Center" />
+                            </Grid>
+                        </GroupBox>
+
+                        <TextBlock Text="区域变化模式使用“变化自动点击”页中已勾选的监测区域；阈值和检测参数可在本页单独设置。"
+                                   Foreground="#666666"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,10" />
+
+                        <TextBlock x:Name="SequenceStatusText" Text="未开始" Foreground="#777777" Margin="0,0,0,8" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button x:Name="StartSequenceButton"
+                                    Content="开始连点"
+                                    Width="180"
+                                    Margin="0,0,10,0"
+                                    Click="StartSequence_Click" />
+                            <Button x:Name="StopSequenceButton"
+                                    Content="停止"
+                                    Width="100"
+                                    Click="StopSequence_Click" />
+                        </StackPanel>
+
+                        <GroupBox Header="连点器日志" Padding="8">
+                            <TextBox x:Name="SequenceLogBox"
+                                     Height="150"
+                                     IsReadOnly="True"
+                                     VerticalContentAlignment="Top"
+                                     VerticalScrollBarVisibility="Auto"
+                                     TextWrapping="Wrap"
+                                     Background="White" />
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="长按连点">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="开启后按住设定按键超过判定时间，就会在鼠标当前位置不停自动连点，松手立刻停止；没到判定时间就松开的短按，仍会照常单击一次。"
+                                   TextWrapping="Wrap"
+                                   FontSize="13"
+                                   Margin="0,0,0,10" />
+
+                        <GroupBox Header="1. 开关" Padding="12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <CheckBox x:Name="LongPressEnableCheck"
+                                          Content="启用长按连点（全局生效，勾选即开始监听）"
+                                          Checked="LongPressSetting_Changed"
+                                          Unchecked="LongPressSetting_Changed" />
+                                <TextBlock x:Name="LongPressStatusText"
+                                           Text="未启用"
+                                           Foreground="#777777"
+                                           TextWrapping="Wrap"
+                                           Margin="0,8,0,0" />
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="2. 触发按键与连点节奏" Padding="12" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="178" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                    <RowDefinition Height="34" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="监听的按键：" VerticalAlignment="Center" />
+                                <ComboBox x:Name="LongPressButtonCombo" Grid.Row="0" Grid.Column="1" SelectedIndex="0"
+                                          SelectionChanged="LongPressSetting_Changed">
+                                    <ComboBoxItem Content="左键" />
+                                    <ComboBoxItem Content="右键" />
+                                    <ComboBoxItem Content="左右键都监听" />
+                                </ComboBox>
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="判定时长（秒）：" VerticalAlignment="Center" />
+                                <TextBox x:Name="LongPressHoldBox" Grid.Row="1" Grid.Column="1" Text="1.0"
+                                         VerticalAlignment="Center" TextChanged="LongPressSetting_Changed" />
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="连点间隔（毫秒）：" VerticalAlignment="Center" />
+                                <TextBox x:Name="LongPressIntervalBox" Grid.Row="2" Grid.Column="1" Text="60"
+                                         VerticalAlignment="Center" TextChanged="LongPressSetting_Changed" />
+
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="每次按下（毫秒）：" VerticalAlignment="Center" />
+                                <TextBox x:Name="LongPressPressBox" Grid.Row="3" Grid.Column="1" Text="20"
+                                         VerticalAlignment="Center" TextChanged="LongPressSetting_Changed" />
+                            </Grid>
+                        </GroupBox>
+
+                        <GroupBox Header="3. 使用说明" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="· 连点发生在当前鼠标位置，鼠标拖着走，点击也跟着走。"
+                                           TextWrapping="Wrap" Foreground="#555555" Margin="0,0,0,6" />
+                                <TextBlock Text="· 间隔 60 毫秒约等于每秒 16 次；间隔调太小有些程序会吞掉一部分点击，听声音或看计数确认。"
+                                           TextWrapping="Wrap" Foreground="#555555" Margin="0,0,0,6" />
+                                <TextBlock Text="· 开启期间鼠标拖拽（拖窗口、拖滑块、框选）会失效，需要拖拽时先取消勾选；本软件自己的窗口不受影响。"
+                                           TextWrapping="Wrap" Foreground="#555555" Margin="0,0,0,6" />
+                                <TextBlock Text="· 目标游戏若以管理员权限运行，请同样以管理员身份启动本软件，否则模拟点击可能无效。"
+                                           TextWrapping="Wrap" Foreground="#555555" />
+                            </StackPanel>
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="屏幕标志">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="在屏幕上添加准心、圆点、圆圈或文字。标志窗口置顶且鼠标可穿透，不会挡住游戏操作；自动监测开始时可临时隐藏，避免被截图识别。"
+                                   TextWrapping="Wrap"
+                                   FontSize="13"
+                                   Margin="0,0,0,10" />
+
+                        <GroupBox Header="1. 标志设计" Padding="12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="OpenMarkerDesignerButton" Content="打开标志设计器" Width="140" Height="32" Click="OpenMarkerDesigner_Click" />
+                                    <TextBlock x:Name="MarkerSummaryText" Text="经典十字 + 中心圆点" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <TextBlock Text="在设计器中选择预设形状、颜色、大小、粗细和文字；所有形状默认居中添加。"
+                                           TextWrapping="Wrap"
+                                           Foreground="#64748B"
+                                           FontSize="12"
+                                           Margin="0,8,0,0" />
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="2. 我的标志" Padding="12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button x:Name="SaveCurrentMarkerButton" Content="保存当前设计" Width="120" Height="30" Click="SaveCurrentMarker_Click" />
+                                    <TextBlock Text="保存后会出现在下面；下次点击“添加”后可选择放置方式。"
+                                               VerticalAlignment="Center"
+                                               Margin="10,0,0,0"
+                                               Foreground="#64748B"
+                                               FontSize="12"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ItemsControl x:Name="MarkerPresetItems" />
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="3. 已添加标志" Padding="12">
+                            <ItemsControl x:Name="MarkerItems" />
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="屏幕计时器">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="在屏幕上显示一个置顶圆形计时器：可命名、设定时长、选择倒计时或正计时，并切换圆形／圆角方形／胶囊／仅数字样式。计时器可拖动，右键可开始、暂停、重置或关闭。"
+                                   TextWrapping="Wrap"
+                                   FontSize="13"
+                                   Margin="0,0,0,10" />
+
+                        <GroupBox Header="1. 计时设置" Padding="12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="名称" Width="56" VerticalAlignment="Center" />
+                                    <TextBox x:Name="TimerNameBox" Width="240" Text="计时器" TextChanged="TimerSetting_Changed" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="时长" Width="56" VerticalAlignment="Center" />
+                                    <TextBox x:Name="TimerMinutesBox" Width="64" Text="1" TextChanged="TimerSetting_Changed" />
+                                    <TextBlock Text="分" VerticalAlignment="Center" Margin="6,0,12,0" />
+                                    <TextBox x:Name="TimerSecondsBox" Width="64" Text="0" TextChanged="TimerSetting_Changed" />
+                                    <TextBlock Text="秒" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="模式" Width="56" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="TimerModeCombo" Width="180" SelectedIndex="0" SelectionChanged="TimerSetting_Changed">
+                                        <ComboBoxItem Content="倒计时" />
+                                        <ComboBoxItem Content="正计时" />
+                                    </ComboBox>
+                                </StackPanel>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="2. 外观样式" Padding="12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="形状" Width="56" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="TimerShapeCombo" Width="180" SelectedIndex="0" SelectionChanged="TimerSetting_Changed">
+                                        <ComboBoxItem Content="圆形（环形进度）" />
+                                        <ComboBoxItem Content="圆角方形" />
+                                        <ComboBoxItem Content="胶囊（横向）" />
+                                        <ComboBoxItem Content="仅数字（无底）" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="颜色" Width="56" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="TimerColorCombo" Width="180" SelectedIndex="0" SelectionChanged="TimerSetting_Changed">
+                                        <ComboBoxItem Content="青蓝" />
+                                        <ComboBoxItem Content="翠绿" />
+                                        <ComboBoxItem Content="橙黄" />
+                                        <ComboBoxItem Content="正红" />
+                                        <ComboBoxItem Content="紫罗兰" />
+                                        <ComboBoxItem Content="纯白" />
+                                    </ComboBox>
+                                    <Border x:Name="TimerColorPreview"
+                                            Width="26" Height="18"
+                                            Margin="10,0,0,0"
+                                            CornerRadius="4"
+                                            Background="#4CC2FF"
+                                            BorderBrush="#C9D2E0"
+                                            BorderThickness="1"
+                                            VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="尺寸" Width="56" VerticalAlignment="Center" />
+                                    <Slider x:Name="TimerSizeSlider"
+                                            Width="220"
+                                            Minimum="100"
+                                            Maximum="380"
+                                            Value="200"
+                                            TickFrequency="20"
+                                            IsSnapToTickEnabled="True"
+                                            VerticalAlignment="Center"
+                                            ValueChanged="TimerSizeSlider_ValueChanged" />
+                                    <TextBlock x:Name="TimerSizeText" Text="200" Width="52" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="3. 显示与控制" Padding="12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button x:Name="ShowTimerButton" Content="显示计时器" Width="110" Margin="0,0,8,0" Click="ShowTimer_Click" />
+                                    <Button x:Name="StartTimerButton" Content="开始" Width="76" Margin="0,0,8,0" Click="StartTimer_Click" />
+                                    <Button x:Name="PauseTimerButton" Content="暂停" Width="76" Margin="0,0,8,0" Click="PauseTimer_Click" />
+                                    <Button x:Name="ResetTimerButton" Content="重置" Width="76" Margin="0,0,8,0" Click="ResetTimer_Click" />
+                                    <Button x:Name="CloseTimerButton" Content="关闭计时器" Width="110" Foreground="#D92D20" Click="CloseTimer_Click" />
+                                </StackPanel>
+
+                                <CheckBox x:Name="TimerClickThroughCheck"
+                                          Content="鼠标穿透（锁定后不能在屏幕上拖动，需在此取消）"
+                                          Margin="0,2,0,8"
+                                          Checked="TimerClickThrough_Click"
+                                          Unchecked="TimerClickThrough_Click" />
+
+                                <TextBlock x:Name="TimerStatusText"
+                                           Text="尚未显示。"
+                                           Foreground="#64748B"
+                                           FontSize="12"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>
